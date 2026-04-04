@@ -1,64 +1,62 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { INITIAL_CDS } from '../data/initialCDs';
 
-const KEYS = {
-  CDS: '@CDLibrary:cds',
-  BORROWED: '@CDLibrary:borrowed',
-  TOTAL_INCOME: '@CDLibrary:totalIncome',
-  TOTAL_BORROWED: '@CDLibrary:totalBorrowed',
-  INITIALIZED: '@CDLibrary:initialized',
+let currentUserId = null;
+
+const getKey = (baseKey) => {
+  return currentUserId ? `${currentUserId}:${baseKey}` : baseKey;
 };
 
 export const StorageService = {
-  async initialize() {
-    const initialized = await AsyncStorage.getItem(KEYS.INITIALIZED);
-    if (!initialized) {
-      await AsyncStorage.setItem(KEYS.CDS, JSON.stringify(INITIAL_CDS));
-      await AsyncStorage.setItem(KEYS.BORROWED, JSON.stringify([]));
-      await AsyncStorage.setItem(KEYS.TOTAL_INCOME, '0');
-      await AsyncStorage.setItem(KEYS.TOTAL_BORROWED, '0');
-      await AsyncStorage.setItem(KEYS.INITIALIZED, 'true');
+  setUserId(userId) {
+    currentUserId = userId;
+  },
+
+  async initializeUserData(userId) {
+    this.setUserId(userId);
+    const cdsKey = getKey('@CDLibrary:cds');
+    const existing = await AsyncStorage.getItem(cdsKey);
+    if (!existing) {
+      await AsyncStorage.setItem(cdsKey, JSON.stringify(INITIAL_CDS));
+      await AsyncStorage.setItem(getKey('@CDLibrary:borrowed'), JSON.stringify([]));
+      await AsyncStorage.setItem(getKey('@CDLibrary:totalIncome'), '0');
+      await AsyncStorage.setItem(getKey('@CDLibrary:totalBorrowed'), '0');
     }
   },
 
   async getCDs() {
-    const data = await AsyncStorage.getItem(KEYS.CDS);
+    const data = await AsyncStorage.getItem(getKey('@CDLibrary:cds'));
     return data ? JSON.parse(data) : INITIAL_CDS;
   },
 
   async saveCDs(cds) {
-    await AsyncStorage.setItem(KEYS.CDS, JSON.stringify(cds));
+    await AsyncStorage.setItem(getKey('@CDLibrary:cds'), JSON.stringify(cds));
   },
 
   async getBorrowed() {
-    const data = await AsyncStorage.getItem(KEYS.BORROWED);
+    const data = await AsyncStorage.getItem(getKey('@CDLibrary:borrowed'));
     return data ? JSON.parse(data) : [];
   },
 
   async saveBorrowed(borrowed) {
-    await AsyncStorage.setItem(KEYS.BORROWED, JSON.stringify(borrowed));
+    await AsyncStorage.setItem(getKey('@CDLibrary:borrowed'), JSON.stringify(borrowed));
   },
 
   async getTotalIncome() {
-    const data = await AsyncStorage.getItem(KEYS.TOTAL_INCOME);
+    const data = await AsyncStorage.getItem(getKey('@CDLibrary:totalIncome'));
     return data ? parseFloat(data) : 0;
   },
 
   async saveTotalIncome(income) {
-    await AsyncStorage.setItem(KEYS.TOTAL_INCOME, income.toString());
+    await AsyncStorage.setItem(getKey('@CDLibrary:totalIncome'), income.toString());
   },
 
   async getTotalBorrowed() {
-    const data = await AsyncStorage.getItem(KEYS.TOTAL_BORROWED);
+    const data = await AsyncStorage.getItem(getKey('@CDLibrary:totalBorrowed'));
     return data ? parseInt(data) : 0;
   },
 
   async saveTotalBorrowed(count) {
-    await AsyncStorage.setItem(KEYS.TOTAL_BORROWED, count.toString());
-  },
-
-  async resetAll() {
-    await AsyncStorage.multiRemove(Object.values(KEYS));
-    await this.initialize();
+    await AsyncStorage.setItem(getKey('@CDLibrary:totalBorrowed'), count.toString());
   },
 };

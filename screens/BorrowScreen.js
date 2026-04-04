@@ -5,9 +5,10 @@ import {
 } from 'react-native';
 import { StorageService } from '../utils/storage';
 import { getDueDate, generateId } from '../utils/helpers';
-import { colors, radius, shadow } from '../utils/theme';
+import { useTheme } from '../context/ThemeContext';
 
 export default function BorrowScreen({ navigation }) {
+  const { theme } = useTheme();
   const [cds, setCds] = useState([]);
   const [selectedCD, setSelectedCD] = useState(null);
   const [borrowerName, setBorrowerName] = useState('');
@@ -25,7 +26,7 @@ export default function BorrowScreen({ navigation }) {
 
   const handleSelectCD = (cd) => {
     if (cd.availableCopies === 0) {
-      Alert.alert('CD Not Available', 'All copies of this CD are currently borrowed.', [{ text: 'OK' }]);
+      Alert.alert('CD Not Available', 'All copies of this CD are currently borrowed.');
       return;
     }
     setSelectedCD(cd);
@@ -38,7 +39,6 @@ export default function BorrowScreen({ navigation }) {
       Alert.alert('Missing Info', 'Please enter the borrower\'s name.');
       return;
     }
-
     setLoading(true);
     try {
       const [allCDs, borrowed, totalBorrowed] = await Promise.all([
@@ -46,16 +46,11 @@ export default function BorrowScreen({ navigation }) {
         StorageService.getBorrowed(),
         StorageService.getTotalBorrowed(),
       ]);
-
       const updatedCDs = allCDs.map(cd =>
-        cd.id === selectedCD.id
-          ? { ...cd, availableCopies: cd.availableCopies - 1 }
-          : cd
+        cd.id === selectedCD.id ? { ...cd, availableCopies: cd.availableCopies - 1 } : cd
       );
-
       const borrowDate = new Date().toISOString();
       const dueDate = getDueDate(borrowDate).toISOString();
-
       const newBorrow = {
         borrowId: generateId(),
         cdId: selectedCD.id,
@@ -65,21 +60,18 @@ export default function BorrowScreen({ navigation }) {
         borrowDate,
         dueDate,
       };
-
       await Promise.all([
         StorageService.saveCDs(updatedCDs),
         StorageService.saveBorrowed([...borrowed, newBorrow]),
         StorageService.saveTotalBorrowed(totalBorrowed + 1),
       ]);
-
       setCds(updatedCDs);
       setModalVisible(false);
       setBorrowerName('');
       setSelectedCD(null);
-
       Alert.alert(
         '✅ Borrowed Successfully!',
-        `"${selectedCD.title}" borrowed by ${borrowerName.trim()}.\nDue: ${new Date(dueDate).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })}`,
+        `"${selectedCD.title}" borrowed by ${borrowerName.trim()}.\nDue: ${new Date(dueDate).toLocaleDateString()}`,
         [{ text: 'Great!', onPress: () => navigation.goBack() }]
       );
     } catch (e) {
@@ -89,11 +81,11 @@ export default function BorrowScreen({ navigation }) {
     }
   };
 
+  const styles = getStyles(theme);
+
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.bg} />
-
-      {/* Header */}
+      <StatusBar barStyle="light-content" backgroundColor={theme.bg} />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Text style={styles.backIcon}>←</Text>
@@ -103,13 +95,8 @@ export default function BorrowScreen({ navigation }) {
           <Text style={styles.headerTitle}>Borrow</Text>
         </View>
       </View>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
-      >
+      <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.hint}>Tap a CD to borrow it. Greyed out CDs have no copies available.</Text>
-
         {cds.map(cd => {
           const unavailable = cd.availableCopies === 0;
           return (
@@ -117,14 +104,13 @@ export default function BorrowScreen({ navigation }) {
               key={cd.id}
               style={[styles.cdCard, unavailable && styles.cdCardUnavailable]}
               onPress={() => handleSelectCD(cd)}
-              activeOpacity={0.75}
             >
               <View style={[styles.discWrap, unavailable && styles.discWrapUnavailable]}>
                 <Text style={styles.discEmoji}>💿</Text>
               </View>
               <View style={styles.cardBody}>
                 <Text style={[styles.cdTitle, unavailable && styles.textMuted]}>{cd.title}</Text>
-                <Text style={[styles.cdArtist, unavailable && { color: colors.textMuted }]}>{cd.artist}</Text>
+                <Text style={[styles.cdArtist, unavailable && { color: theme.textMuted }]}>{cd.artist}</Text>
               </View>
               <View style={styles.cardRight}>
                 {unavailable ? (
@@ -141,66 +127,44 @@ export default function BorrowScreen({ navigation }) {
             </TouchableOpacity>
           );
         })}
-
-        <View style={{ height: 32 }} />
       </ScrollView>
 
-      {/* Borrow Modal */}
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setModalVisible(false)}
-      >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
-        >
+      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <TouchableOpacity style={styles.modalBackdrop} onPress={() => setModalVisible(false)} />
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>Borrow CD</Text>
-
             {selectedCD && (
               <View style={styles.selectedCDCard}>
                 <Text style={styles.selectedIcon}>💿</Text>
                 <View>
                   <Text style={styles.selectedTitle}>{selectedCD.title}</Text>
                   <Text style={styles.selectedArtist}>{selectedCD.artist}</Text>
-                  <Text style={styles.selectedCopies}>{selectedCD.availableCopies} cop{selectedCD.availableCopies !== 1 ? 'ies' : 'y'} available</Text>
+                  <Text style={styles.selectedCopies}>{selectedCD.availableCopies} copy(ies) available</Text>
                 </View>
               </View>
             )}
-
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>BORROWER NAME</Text>
               <TextInput
                 style={styles.input}
                 placeholder="Enter full name..."
-                placeholderTextColor={colors.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={borrowerName}
                 onChangeText={setBorrowerName}
                 autoFocus
               />
             </View>
-
             <View style={styles.dueDateInfo}>
               <Text style={styles.dueDateIcon}>📅</Text>
               <Text style={styles.dueDateText}>Due date: 7 days from today</Text>
             </View>
-
             <View style={styles.modalBtns}>
-              <TouchableOpacity
-                style={styles.cancelBtn}
-                onPress={() => setModalVisible(false)}
-              >
+              <TouchableOpacity style={styles.cancelBtn} onPress={() => setModalVisible(false)}>
                 <Text style={styles.cancelText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.confirmBtn, loading && styles.confirmBtnDisabled]}
-                onPress={handleBorrow}
-                disabled={loading}
-              >
+              <TouchableOpacity style={[styles.confirmBtn, loading && styles.confirmBtnDisabled]} onPress={handleBorrow} disabled={loading}>
                 <Text style={styles.confirmText}>{loading ? 'Processing...' : 'Confirm Borrow'}</Text>
               </TouchableOpacity>
             </View>
@@ -211,102 +175,93 @@ export default function BorrowScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
+const getStyles = (theme) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 14,
     paddingHorizontal: 20, paddingTop: 54, paddingBottom: 16,
-    borderBottomWidth: 1, borderBottomColor: colors.border,
+    borderBottomWidth: 1, borderBottomColor: theme.border,
   },
   backBtn: {
     width: 40, height: 40, borderRadius: 20,
-    backgroundColor: colors.surfaceElevated,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: colors.border,
+    backgroundColor: theme.surfaceElevated, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: theme.border,
   },
-  backIcon: { fontSize: 20, color: colors.text },
-  headerLabel: { fontSize: 11, fontWeight: '700', color: colors.accent, letterSpacing: 2 },
-  headerTitle: { fontSize: 26, fontWeight: '800', color: colors.text, marginTop: 2 },
+  backIcon: { fontSize: 20, color: theme.text },
+  headerLabel: { fontSize: 11, fontWeight: '700', color: theme.accent, letterSpacing: 2 },
+  headerTitle: { fontSize: 26, fontWeight: '800', color: theme.text, marginTop: 2 },
   scroll: { paddingHorizontal: 20, paddingTop: 20 },
-  hint: { fontSize: 13, color: colors.textSecondary, marginBottom: 18, lineHeight: 18 },
-
+  hint: { fontSize: 13, color: theme.textSecondary, marginBottom: 18, lineHeight: 18 },
   cdCard: {
-    backgroundColor: colors.card, borderRadius: radius.md, marginBottom: 10,
-    flexDirection: 'row', padding: 14, borderWidth: 1, borderColor: colors.border,
-    alignItems: 'center', ...shadow.sm,
+    backgroundColor: theme.card, borderRadius: 14, marginBottom: 10,
+    flexDirection: 'row', padding: 14, borderWidth: 1, borderColor: theme.border,
+    alignItems: 'center',
   },
   cdCardUnavailable: { opacity: 0.45 },
   discWrap: {
     width: 48, height: 48, borderRadius: 24,
-    backgroundColor: colors.accentDim, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: theme.accentDim, alignItems: 'center', justifyContent: 'center',
     marginRight: 14,
   },
-  discWrapUnavailable: { backgroundColor: colors.surfaceElevated },
+  discWrapUnavailable: { backgroundColor: theme.surfaceElevated },
   discEmoji: { fontSize: 24 },
   cardBody: { flex: 1 },
-  cdTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: 3 },
-  cdArtist: { fontSize: 12, color: colors.textSecondary },
-  textMuted: { color: colors.textMuted },
+  cdTitle: { fontSize: 15, fontWeight: '700', color: theme.text, marginBottom: 3 },
+  cdArtist: { fontSize: 12, color: theme.textSecondary },
+  textMuted: { color: theme.textMuted },
   cardRight: { alignItems: 'center', marginLeft: 10 },
   availableBadge: {
-    backgroundColor: colors.greenDim, borderRadius: radius.sm,
+    backgroundColor: theme.greenDim, borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center',
-    borderWidth: 1, borderColor: colors.green + '40',
+    borderWidth: 1, borderColor: theme.green + '40',
   },
-  availableNum: { fontSize: 20, fontWeight: '800', color: colors.green },
-  availableLabel: { fontSize: 10, color: colors.green + 'AA' },
+  availableNum: { fontSize: 20, fontWeight: '800', color: theme.green },
+  availableLabel: { fontSize: 10, color: theme.green + 'AA' },
   unavailableBadge: {
-    backgroundColor: colors.redDim, borderRadius: radius.sm,
+    backgroundColor: theme.redDim, borderRadius: 8,
     paddingHorizontal: 10, paddingVertical: 8, alignItems: 'center',
-    borderWidth: 1, borderColor: colors.red + '40',
+    borderWidth: 1, borderColor: theme.red + '40',
   },
-  unavailableText: { fontSize: 11, fontWeight: '800', color: colors.red, letterSpacing: 1 },
-
-  // Modal
+  unavailableText: { fontSize: 11, fontWeight: '800', color: theme.red, letterSpacing: 1 },
   modalOverlay: { flex: 1, justifyContent: 'flex-end' },
   modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.7)' },
   modalSheet: {
-    backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28,
-    padding: 24, paddingBottom: 36,
-    borderTopWidth: 1, borderColor: colors.border,
+    backgroundColor: theme.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28,
+    padding: 24, paddingBottom: 36, borderTopWidth: 1, borderColor: theme.border,
   },
-  modalHandle: {
-    width: 40, height: 4, borderRadius: 2,
-    backgroundColor: colors.border, alignSelf: 'center', marginBottom: 20,
-  },
-  modalTitle: { fontSize: 22, fontWeight: '800', color: colors.text, marginBottom: 18 },
+  modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: theme.border, alignSelf: 'center', marginBottom: 20 },
+  modalTitle: { fontSize: 22, fontWeight: '800', color: theme.text, marginBottom: 18 },
   selectedCDCard: {
     flexDirection: 'row', alignItems: 'center', gap: 14,
-    backgroundColor: colors.accentDim, borderRadius: radius.md,
-    padding: 14, marginBottom: 20, borderWidth: 1, borderColor: colors.accent + '40',
+    backgroundColor: theme.accentDim, borderRadius: 14, padding: 14, marginBottom: 20,
+    borderWidth: 1, borderColor: theme.accent + '40',
   },
   selectedIcon: { fontSize: 32 },
-  selectedTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
-  selectedArtist: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
-  selectedCopies: { fontSize: 12, color: colors.accentLight, marginTop: 4 },
+  selectedTitle: { fontSize: 16, fontWeight: '700', color: theme.text },
+  selectedArtist: { fontSize: 13, color: theme.textSecondary, marginTop: 2 },
+  selectedCopies: { fontSize: 12, color: theme.accentLight, marginTop: 4 },
   inputGroup: { marginBottom: 16 },
-  inputLabel: { fontSize: 11, fontWeight: '700', color: colors.accent, letterSpacing: 1.5, marginBottom: 8 },
+  inputLabel: { fontSize: 11, fontWeight: '700', color: theme.accent, letterSpacing: 1.5, marginBottom: 8 },
   input: {
-    backgroundColor: colors.card, borderRadius: radius.md, padding: 14,
-    fontSize: 16, color: colors.text, borderWidth: 1, borderColor: colors.border,
+    backgroundColor: theme.card, borderRadius: 14, padding: 14,
+    fontSize: 16, color: theme.text, borderWidth: 1, borderColor: theme.border,
   },
   dueDateInfo: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: colors.surfaceElevated, borderRadius: radius.sm,
-    padding: 12, marginBottom: 24,
+    backgroundColor: theme.surfaceElevated, borderRadius: 8, padding: 12, marginBottom: 24,
   },
   dueDateIcon: { fontSize: 16 },
-  dueDateText: { fontSize: 13, color: colors.textSecondary },
+  dueDateText: { fontSize: 13, color: theme.textSecondary },
   modalBtns: { flexDirection: 'row', gap: 12 },
   cancelBtn: {
-    flex: 1, backgroundColor: colors.surfaceElevated, borderRadius: radius.md,
-    padding: 16, alignItems: 'center', borderWidth: 1, borderColor: colors.border,
+    flex: 1, backgroundColor: theme.surfaceElevated, borderRadius: 14,
+    padding: 16, alignItems: 'center', borderWidth: 1, borderColor: theme.border,
   },
-  cancelText: { fontSize: 15, fontWeight: '600', color: colors.textSecondary },
+  cancelText: { fontSize: 15, fontWeight: '600', color: theme.textSecondary },
   confirmBtn: {
-    flex: 2, backgroundColor: colors.accent, borderRadius: radius.md,
-    padding: 16, alignItems: 'center', ...shadow.md,
+    flex: 2, backgroundColor: theme.accent, borderRadius: 14,
+    padding: 16, alignItems: 'center',
   },
   confirmBtnDisabled: { opacity: 0.6 },
-  confirmText: { fontSize: 15, fontWeight: '700', color: colors.white },
+  confirmText: { fontSize: 15, fontWeight: '700', color: theme.white },
 });

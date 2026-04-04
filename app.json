@@ -3,16 +3,25 @@
     "name": "CD Library",
     "slug": "cd-library",
     "version": "1.0.0",
+    "scheme": "cdlibrary",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
-    "newArchEnabled": false,
-    "android": {
-      "package": "com.cdlibrary.app",
-      "newArchEnabled": false
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0A0F"
     },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
-      "supportsTablet": false,
-      "newArchEnabled": false
-    }
+      "bundleIdentifier": "com.yourcompany.cdlibrary"
+    },
+    "android": {
+      "package": "com.yourcompany.cdlibrary"
+    },
+    "plugins": [
+      "expo-web-browser"
+    ]
   }
 }
