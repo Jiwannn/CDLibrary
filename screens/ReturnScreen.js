@@ -5,10 +5,11 @@ import {
 } from 'react-native';
 import { StorageService } from '../utils/storage';
 import { calculatePenalty, isOverdue, formatDate, getDaysOverdue } from '../utils/helpers';
-import { colors, radius, shadow } from '../utils/theme';
+import { useTheme } from '../context/ThemeContext';
 import { PENALTY_PER_DAY } from '../data/initialCDs';
 
 export default function ReturnScreen({ navigation }) {
+  const { theme } = useTheme();
   const [borrowed, setBorrowed] = useState([]);
 
   useEffect(() => {
@@ -87,11 +88,12 @@ export default function ReturnScreen({ navigation }) {
     daysLate: getDaysOverdue(b.dueDate),
   }));
 
+  const styles = getStyles(theme);
+
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.bg} />
+      <StatusBar barStyle="light-content" backgroundColor={theme.bg} />
 
-      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Text style={styles.backIcon}>←</Text>
@@ -102,17 +104,13 @@ export default function ReturnScreen({ navigation }) {
         </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-
+      <ScrollView contentContainerStyle={styles.scroll}>
         {activeBorrowed.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={styles.emptyIcon}>📭</Text>
             <Text style={styles.emptyTitle}>No CDs Borrowed</Text>
             <Text style={styles.emptySubtitle}>There are no CDs currently borrowed.</Text>
-            <TouchableOpacity
-              style={styles.goBackBtn}
-              onPress={() => navigation.goBack()}
-            >
+            <TouchableOpacity style={styles.goBackBtn} onPress={() => navigation.goBack()}>
               <Text style={styles.goBackText}>Go Back</Text>
             </TouchableOpacity>
           </View>
@@ -127,7 +125,7 @@ export default function ReturnScreen({ navigation }) {
                   <Text style={styles.sectionBadge}>⚠️ OVERDUE</Text>
                 </View>
                 {activeBorrowed.filter(b => b.overdue).map(item => (
-                  <ReturnCard key={item.borrowId} item={item} onReturn={handleReturn} />
+                  <ReturnCard key={item.borrowId} item={item} onReturn={handleReturn} theme={theme} />
                 ))}
               </View>
             )}
@@ -136,29 +134,26 @@ export default function ReturnScreen({ navigation }) {
             {activeBorrowed.filter(b => !b.overdue).length > 0 && (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
-                  <Text style={[styles.sectionBadge, { color: colors.green }]}>✅ ON TIME</Text>
+                  <Text style={[styles.sectionBadge, { color: theme.green }]}>✅ ON TIME</Text>
                 </View>
                 {activeBorrowed.filter(b => !b.overdue).map(item => (
-                  <ReturnCard key={item.borrowId} item={item} onReturn={handleReturn} />
+                  <ReturnCard key={item.borrowId} item={item} onReturn={handleReturn} theme={theme} />
                 ))}
               </View>
             )}
           </>
         )}
-
         <View style={{ height: 32 }} />
       </ScrollView>
     </View>
   );
 }
 
-function ReturnCard({ item, onReturn }) {
+// Helper component for each return card
+function ReturnCard({ item, onReturn, theme }) {
+  const styles = getCardStyles(theme);
   return (
-    <TouchableOpacity
-      style={[styles.card, item.overdue && styles.cardOverdue]}
-      onPress={() => onReturn(item)}
-      activeOpacity={0.8}
-    >
+    <TouchableOpacity style={[styles.card, item.overdue && styles.cardOverdue]} onPress={() => onReturn(item)} activeOpacity={0.8}>
       <View style={styles.cardTop}>
         <View style={[styles.discWrap, item.overdue && styles.discWrapOverdue]}>
           <Text style={{ fontSize: 22 }}>💿</Text>
@@ -188,8 +183,8 @@ function ReturnCard({ item, onReturn }) {
         </View>
         <Text style={styles.dateSeparator}>→</Text>
         <View style={[styles.dateChip, item.overdue && styles.dateChipOverdue]}>
-          <Text style={[styles.dateChipLabel, item.overdue && { color: colors.red }]}>Due Date</Text>
-          <Text style={[styles.dateChipValue, item.overdue && { color: colors.red }]}>{formatDate(item.dueDate)}</Text>
+          <Text style={[styles.dateChipLabel, item.overdue && { color: theme.red }]}>Due Date</Text>
+          <Text style={[styles.dateChipValue, item.overdue && { color: theme.red }]}>{formatDate(item.dueDate)}</Text>
         </View>
       </View>
       <View style={styles.returnHint}>
@@ -199,79 +194,77 @@ function ReturnCard({ item, onReturn }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
+// Styles for the main screen
+const getStyles = (theme) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 14,
     paddingHorizontal: 20, paddingTop: 54, paddingBottom: 16,
-    borderBottomWidth: 1, borderBottomColor: colors.border,
+    borderBottomWidth: 1, borderBottomColor: theme.border,
   },
   backBtn: {
     width: 40, height: 40, borderRadius: 20,
-    backgroundColor: colors.surfaceElevated, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: colors.border,
+    backgroundColor: theme.surfaceElevated, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: theme.border,
   },
-  backIcon: { fontSize: 20, color: colors.text },
-  headerLabel: { fontSize: 11, fontWeight: '700', color: colors.accent, letterSpacing: 2 },
-  headerTitle: { fontSize: 26, fontWeight: '800', color: colors.text, marginTop: 2 },
+  backIcon: { fontSize: 20, color: theme.text },
+  headerLabel: { fontSize: 11, fontWeight: '700', color: theme.accent, letterSpacing: 2 },
+  headerTitle: { fontSize: 26, fontWeight: '800', color: theme.text, marginTop: 2 },
   scroll: { paddingHorizontal: 20, paddingTop: 20 },
-  hint: { fontSize: 13, color: colors.textSecondary, marginBottom: 20, lineHeight: 18 },
+  hint: { fontSize: 13, color: theme.textSecondary, marginBottom: 20, lineHeight: 18 },
   section: { marginBottom: 24 },
   sectionHeader: { marginBottom: 12 },
-  sectionBadge: { fontSize: 12, fontWeight: '800', color: colors.amber, letterSpacing: 1.5 },
-
-  emptyState: {
-    alignItems: 'center', paddingTop: 80, gap: 12,
-  },
+  sectionBadge: { fontSize: 12, fontWeight: '800', color: theme.amber, letterSpacing: 1.5 },
+  emptyState: { alignItems: 'center', paddingTop: 80, gap: 12 },
   emptyIcon: { fontSize: 56, marginBottom: 8 },
-  emptyTitle: { fontSize: 22, fontWeight: '800', color: colors.text },
-  emptySubtitle: { fontSize: 14, color: colors.textSecondary, textAlign: 'center' },
-  goBackBtn: {
-    marginTop: 16, backgroundColor: colors.accent, borderRadius: radius.md,
-    paddingHorizontal: 28, paddingVertical: 14, ...shadow.md,
-  },
-  goBackText: { fontSize: 15, fontWeight: '700', color: colors.white },
+  emptyTitle: { fontSize: 22, fontWeight: '800', color: theme.text },
+  emptySubtitle: { fontSize: 14, color: theme.textSecondary, textAlign: 'center' },
+  goBackBtn: { marginTop: 16, backgroundColor: theme.accent, borderRadius: 14, paddingHorizontal: 28, paddingVertical: 14 },
+  goBackText: { fontSize: 15, fontWeight: '700', color: theme.white },
+});
 
+// Styles for each return card
+const getCardStyles = (theme) => StyleSheet.create({
   card: {
-    backgroundColor: colors.card, borderRadius: radius.lg, marginBottom: 14,
-    padding: 16, borderWidth: 1, borderColor: colors.border, ...shadow.sm,
+    backgroundColor: theme.card, borderRadius: 20, marginBottom: 14,
+    padding: 16, borderWidth: 1, borderColor: theme.border,
   },
-  cardOverdue: { borderColor: colors.red + '50', backgroundColor: '#1A1010' },
+  cardOverdue: { borderColor: theme.red + '50', backgroundColor: theme.redDim },
   cardTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
   discWrap: {
     width: 48, height: 48, borderRadius: 24,
-    backgroundColor: colors.accentDim, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: theme.accentDim, alignItems: 'center', justifyContent: 'center',
     marginRight: 12,
   },
-  discWrapOverdue: { backgroundColor: colors.redDim },
+  discWrapOverdue: { backgroundColor: theme.redDim },
   cardInfo: { flex: 1 },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 2 },
-  cardArtist: { fontSize: 12, color: colors.textSecondary, marginBottom: 4 },
-  cardBorrower: { fontSize: 13, color: colors.textSecondary },
+  cardTitle: { fontSize: 16, fontWeight: '700', color: theme.text, marginBottom: 2 },
+  cardArtist: { fontSize: 12, color: theme.textSecondary, marginBottom: 4 },
+  cardBorrower: { fontSize: 13, color: theme.textSecondary },
   cardMeta: { alignItems: 'center' },
   penaltyBox: {
-    backgroundColor: colors.redDim, borderRadius: radius.sm,
+    backgroundColor: theme.redDim, borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center',
-    borderWidth: 1, borderColor: colors.red + '40',
+    borderWidth: 1, borderColor: theme.red + '40',
   },
-  penaltyAmt: { fontSize: 18, fontWeight: '800', color: colors.red },
-  penaltyDays: { fontSize: 10, color: colors.red + 'CC' },
+  penaltyAmt: { fontSize: 18, fontWeight: '800', color: theme.red },
+  penaltyDays: { fontSize: 10, color: theme.red + 'CC' },
   freeBox: {
-    backgroundColor: colors.greenDim, borderRadius: radius.sm,
+    backgroundColor: theme.greenDim, borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 10, alignItems: 'center',
-    borderWidth: 1, borderColor: colors.green + '40',
+    borderWidth: 1, borderColor: theme.green + '40',
   },
-  freeText: { fontSize: 12, fontWeight: '800', color: colors.green, letterSpacing: 1 },
+  freeText: { fontSize: 12, fontWeight: '800', color: theme.green, letterSpacing: 1 },
   datesRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: colors.surfaceElevated, borderRadius: radius.sm,
+    backgroundColor: theme.surfaceElevated, borderRadius: 8,
     padding: 12, marginBottom: 10,
   },
   dateChip: { flex: 1 },
   dateChipOverdue: {},
-  dateChipLabel: { fontSize: 10, color: colors.textMuted, fontWeight: '600', letterSpacing: 0.5, marginBottom: 2 },
-  dateChipValue: { fontSize: 13, color: colors.textSecondary, fontWeight: '600' },
-  dateSeparator: { fontSize: 16, color: colors.textMuted },
+  dateChipLabel: { fontSize: 10, color: theme.textMuted, fontWeight: '600', letterSpacing: 0.5, marginBottom: 2 },
+  dateChipValue: { fontSize: 13, color: theme.textSecondary, fontWeight: '600' },
+  dateSeparator: { fontSize: 16, color: theme.textMuted },
   returnHint: { alignItems: 'flex-end' },
-  returnHintText: { fontSize: 12, color: colors.accentLight, fontWeight: '600' },
+  returnHintText: { fontSize: 12, color: theme.accentLight, fontWeight: '600' },
 });
